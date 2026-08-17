@@ -1,0 +1,1 @@
+import type {Account} from '../types'; export const mockAccounts:Account[]=[{id:'a1',name:'主账号 · OpenAI',cookie:'mock-cookie-1',color:'#23b6a6'},{id:'a2',name:'团队账号 · Research',cookie:'mock-cookie-2',color:'#8168f0'},{id:'a3',name:'备用账号 · Studio',cookie:'mock-cookie-3',color:'#f49b4e'}];

@@ -1,0 +1,12 @@
+import express from 'express';
+import cors from 'cors';
+const app = express(); app.use(cors()); app.use(express.json({limit:'20kb'}));
+const upstream='https://cc.nf.video/8081/api/applet/codex/openai/users';
+app.get('/api/health',(_req,res)=>res.json({ok:true}));
+const mockDashboard=()=>({data:{todayCalls:8,todayCost:.13404,todayTokens:136000,remainingBudget:129.865996,monthTokens:1341146}});
+const mockAnalytics=()=>({data:{list:Array.from({length:10},(_,i)=>({time:`${String(i+8).padStart(2,'0')}:00`,model:'gpt-5',tokens:12000+i*2300,cost:+(.012+i*.002).toFixed(4),status:'success'})),total:10,page:1,pageSize:10}});
+async function upstreamJson(path,params,cookie){const response=await fetch(`${upstream}/${path}?${new URLSearchParams(params)}`,{headers:{Cookie:cookie,Accept:'application/json','User-Agent':'TokenScope/1.0'}});if(!response.ok)throw new Error(`上游服务返回 HTTP ${response.status}`);const contentType=response.headers.get('content-type')||'';if(!contentType.includes('application/json'))throw new Error('上游服务返回了非 JSON 响应');return response.json()}
+async function forward(path,body,res){if(process.env.MOCK_DATA==='1')return res.json(path==='dashboard'?mockDashboard():mockAnalytics());const{cookie,start,end,type='all',page=1}=body||{};if(typeof cookie!=='string'||!cookie.trim())return res.status(400).json({message:'未提供 Cookie'});try{if(path==='dashboard')return res.json(await upstreamJson('dashboard',{},cookie.trim()));const params={start,end,type,page:String(page)};const first=await upstreamJson('analytics',params,cookie.trim());const transactions=first?.data?.transactions;if(Array.isArray(transactions?.records)){const limit=Number(transactions.limit)||transactions.records.length||10,total=Number(transactions.total)||transactions.records.length,pages=Math.min(Math.ceil(total/limit),100),records=[...transactions.records];for(let nextPage=2;nextPage<=pages;nextPage++){try{const next=await upstreamJson('analytics',{start,end,page:String(nextPage)},cookie.trim());records.push(...(next?.data?.transactions?.records||[]))}catch{first.partial=true;break}}transactions.records=records;transactions.page=1;transactions.limit=records.length}return res.json(first)}catch(e){res.status(502).json({message:e instanceof Error?e.message:'无法连接上游服务'})}}
+app.post('/api/proxy/dashboard',(req,res)=>forward('dashboard',req.body,res)); app.post('/api/proxy/analytics',(req,res)=>forward('analytics',req.body,res));
+const port=Number(process.env.PROXY_PORT)||11002;
+app.listen(port,()=>console.log(`Proxy listening on http://localhost:${port}`));
