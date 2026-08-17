@@ -22,6 +22,6 @@ npm run dev
 
 ## Cookie 排查
 
-Chrome 开发者工具中看到的 `/api/proxy/dashboard` 是浏览器到 `localhost:8787` 的请求。Cookie 在 JSON 请求体中传到本机代理后，才被代理放入“本机代理到 cc.nf.video”的 `Cookie` 头；因此浏览器的 Request Headers 不显示 Cookie 是预期行为。
+Chrome 开发者工具中看到的 `/api/proxy/dashboard` 和 `/api/proxy/analytics?...` 是浏览器到 `localhost:11001` 的请求。analytics 的 `start`、`end`、`type` 使用 queryString 传递，Cookie 仍在 JSON 请求体中传到本机代理，再由代理放入“本机代理到 cc.nf.video”的 `Cookie` 头；因此浏览器的 Request Headers 不显示 Cookie 是预期行为。
 
 如果上游返回“登录信息已失效”，请从对应账号重新登录后复制新的完整 Cookie。代理启动正常时，失效 Cookie 应显示上游业务错误，而不是 HTTP 502。
