@@ -1,6 +1,7 @@
 import express from 'express';
 import cors from 'cors';
 import {proxyAnalytics,upstreamJson,validateAnalyticsRange} from './proxy.mjs';
+import {resolveHost} from '../config.mjs';
 const app = express(); app.use(cors()); app.use(express.json({limit:'20kb'}));
 const upstream='https://cc.nf.video/8081/api/applet/codex/openai/users';
 app.get('/api/health',(_req,res)=>res.json({ok:true}));
@@ -9,4 +10,5 @@ const mockAnalytics=()=>({data:{series:{requests:Array.from({length:24},(_,i)=>(
 app.post('/api/proxy/dashboard',async(req,res)=>{const cookie=req.body?.cookie;if(typeof cookie!=='string'||!cookie.trim())return res.status(400).json({message:'未提供 Cookie'});try{if(process.env.MOCK_DATA==='1')return res.json(mockDashboard());return res.json(await upstreamJson({upstream,path:'dashboard',params:{},cookie:cookie.trim()}))}catch(e){res.status(502).json({message:e instanceof Error?e.message:'无法连接上游服务'})}});
 app.post('/api/proxy/analytics',async(req,res)=>{const cookie=req.body?.cookie;if(typeof cookie!=='string'||!cookie.trim())return res.status(400).json({message:'未提供 Cookie'});try{const {start,end,type='all',page}=req.query;validateAnalyticsRange(start,end);if(process.env.MOCK_DATA==='1')return res.json(mockAnalytics());return res.json(await proxyAnalytics({upstream,cookie:cookie.trim(),start,end,type,page}))}catch(e){const message=e instanceof Error?e.message:'无法连接上游服务';res.status(message.includes('时间')||message.includes('开始时间')?400:502).json({message})}});
 const port=Number(process.env.PROXY_PORT)||11002;
-app.listen(port,()=>console.log(`Proxy listening on http://localhost:${port}`));
+const host=resolveHost(process.env.PROXY_HOST,'127.0.0.1');
+app.listen(port,host,()=>console.log(`Proxy listening on http://${host}:${port}`));
