@@ -1,5 +1,5 @@
 import {describe,expect,it} from 'vitest';
-import {decodeAccounts,encodeAccounts,mergeAccounts} from './storage';
+import {clearAccountsIfConfirmed,decodeAccounts,encodeAccounts,mergeAccounts} from './storage';
 
 const first={id:'a',name:'主账号',cookie:'satoken-user=one',color:'#23b6a6'};
 const replacement={id:'a',name:'主账号（更新）',cookie:'satoken-user=two',color:'#8168f0'};
@@ -16,5 +16,10 @@ describe('account backup serialization',()=>{
 
   it('merges imported accounts by id without dropping existing accounts',()=>{
     expect(mergeAccounts([first],[replacement,second])).toEqual([replacement,second]);
+  });
+
+  it('only clears accounts after explicit confirmation',()=>{
+    expect(clearAccountsIfConfirmed([first],()=>false)).toBe(false);
+    expect(clearAccountsIfConfirmed([first],()=>true)).toEqual([]);
   });
 });

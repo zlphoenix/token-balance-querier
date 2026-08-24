@@ -5,3 +5,4 @@ export const encodeAccounts=(accounts:Account[])=>JSON.stringify({version:1,expo
 const valid=(value:any):value is Account=>typeof value?.id==='string'&&typeof value?.name==='string'&&typeof value?.cookie==='string'&&typeof value?.color==='string'&&value.id.trim()!==''&&value.name.trim()!==''&&value.cookie.trim()!=='';
 export const decodeAccounts=(content:string):Account[]=>{try{const value=JSON.parse(content),accounts=Array.isArray(value)?value:value?.accounts;return Array.isArray(accounts)?accounts.filter(valid):[]}catch{return[]}};
 export const mergeAccounts=(current:Account[],incoming:Account[])=>{const imported=new Map(incoming.map(a=>[a.id,a]));return [...current.map(a=>imported.get(a.id)??a),...incoming.filter(a=>!current.some(c=>c.id===a.id))]};
+export const clearAccountsIfConfirmed=(accounts:Account[],confirm:()=>boolean):Account[]|false=>confirm()?[]:false;
