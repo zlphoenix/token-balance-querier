@@ -34,9 +34,19 @@ PROXY_PORT=11002
 
 不要只运行 `npm run web` 或 `vite`；那样没有本地代理，页面请求 `/api/proxy/*` 会显示 HTTP 502。
 
+## 上游查询服务
+
+`.env` 中的 `UPSTREAM_BASE_URL` 是 `dashboard` 和 `analytics` 共用的接口前缀，包含域名和公共路径。
+
+```env
+UPSTREAM_BASE_URL=https://cc.bestaistore.com/8081/api/applet/codex/openai/users
+```
+
+上游地址变更时，修改 `.env` 中的值，或在 `.env.local` 中覆盖，然后重启代理（`npm run dev` 或 `npm run server`）。
+
 ## Cookie 排查
 
-Chrome 开发者工具中看到的 `/api/proxy/dashboard` 和 `/api/proxy/analytics?...` 是浏览器到 `localhost:11001` 的请求。analytics 的 `start`、`end`、`type` 使用 queryString 传递，Cookie 仍在 JSON 请求体中传到本机代理，再由代理放入“本机代理到 cc.nf.video”的 `Cookie` 头；因此浏览器的 Request Headers 不显示 Cookie 是预期行为。
+Chrome 开发者工具中看到的 `/api/proxy/dashboard` 和 `/api/proxy/analytics?...` 是浏览器到 `localhost:11001` 的请求。analytics 的 `start`、`end`、`type` 使用 queryString 传递，Cookie 仍在 JSON 请求体中传到本机代理，再由代理放入发往上游服务的 `Cookie` 头；因此浏览器的 Request Headers 不显示 Cookie 是预期行为。
 
 如果上游返回“登录信息已失效”，请从对应账号重新登录后复制新的完整 Cookie。代理启动正常时，失效 Cookie 应显示上游业务错误，而不是 HTTP 502。
 

@@ -1,5 +1,7 @@
 export async function upstreamJson({fetchImpl=fetch,upstream,path,params,cookie}){
-  const response=await fetchImpl(`${upstream}/${path}?${new URLSearchParams(params)}`,{headers:{Cookie:cookie,Accept:'application/json','User-Agent':'TokenScope/1.0'}});
+  const query=new URLSearchParams(params).toString();
+  const url=`${upstream}/${path}${query?`?${query}`:''}`;
+  const response=await fetchImpl(url,{headers:{Cookie:cookie,Accept:'application/json','User-Agent':'TokenScope/1.0'}});
   if(!response.ok)throw new Error(`上游服务返回 HTTP ${response.status}`);
   const contentType=response.headers.get('content-type')||'';
   if(!contentType.includes('application/json'))throw new Error('上游服务返回了非 JSON 响应');

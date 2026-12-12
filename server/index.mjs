@@ -1,9 +1,15 @@
 import express from 'express';
 import cors from 'cors';
+import {fileURLToPath} from 'node:url';
+import {loadEnv} from 'vite';
 import {proxyAnalytics,upstreamJson,validateAnalyticsRange} from './proxy.mjs';
 import {resolveHost} from '../config.mjs';
+const projectRoot=fileURLToPath(new URL('..',import.meta.url));
+const {UPSTREAM_BASE_URL}=loadEnv('development',projectRoot,'UPSTREAM_BASE_URL');
+const upstream=UPSTREAM_BASE_URL?.trim().replace(/\/+$/,'');
+if(!upstream)throw new Error('请在 .env 或 .env.local 中配置 UPSTREAM_BASE_URL');
+
 const app = express(); app.use(cors()); app.use(express.json({limit:'20kb'}));
-const upstream='https://cc.nf.video/8081/api/applet/codex/openai/users';
 app.get('/api/health',(_req,res)=>res.json({ok:true}));
 const mockDashboard=()=>({data:{todayCalls:8,todayCost:.13404,todayTokens:136000,remainingBudget:129.865996,monthTokens:1341146}});
 const mockAnalytics=()=>({data:{series:{requests:Array.from({length:24},(_,i)=>({ts:`2026-08-17T${String(i).padStart(2,'0')}:00:00+08:00`,requests:i*3}))},transactions:{records:Array.from({length:10},(_,i)=>({time:`2026-08-17 ${String(i+8).padStart(2,'0')}:00:00`,model:'gpt-5',input_tokens:12000+i*2300,output_tokens:0,cache_tokens:0,amount:+(.012+i*.002).toFixed(4)})),total:10,page:1,limit:10}}});
